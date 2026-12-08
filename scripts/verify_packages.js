@@ -5,9 +5,11 @@ const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
 const files = require("../package.json").build.extraResources[0].filter;
+const release = require("../release_source.json");
+const branded = fs.readFileSync(path.join(root, "VERSION"), "utf8").trim();
 const packages = [
-  ["HISTI.V1_10.macOS.zip", "HISTI v1.10.app/Contents/Resources/site"],
-  ["HISTI.V1_10.web.zip", "HISTI V1_10 Web"],
+  [release.download_package, `HISTI v${branded}.app/Contents/Resources/site`],
+  [release.web_package, `HISTI V${branded.replaceAll('.', '_')} Web`],
 ];
 
 for (const [name, prefix] of packages) {

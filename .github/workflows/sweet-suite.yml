@@ -1,0 +1,90 @@
+name: Verify and publish Sweet Suite manifest
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Public release to audit (blank selects latest per platform)'
+        required: false
+        type: string
+      publish:
+        description: 'Commit verified manifest to main (main branch only)'
+        type: boolean
+        default: false
+  workflow_run:
+    workflows: ['Publish tested desktop release']
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: histi-sweet-suite-manifest
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            os: macos
+          - runner: windows-2022
+            os: windows
+          - runner: ubuntu-22.04
+            os: linux
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit exact public installer and installed metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          node scripts/audit_public_package.cjs "$REQUESTED_TAG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sweet-suite-${{ matrix.os }}
+          path: dist/suite-audit/${{ matrix.os }}/verified.json
+          if-no-files-found: error
+  manifest:
+    needs: audit
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sweet-suite-*
+          path: dist/suite-reports
+      - name: Validate manifest and live public URLs
+        run: node scripts/publish_suite_manifest.cjs dist/suite-reports
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sweet-suite-release
+          path: sweet-suite-release.json
+      - name: Publish only verified manifest without changing installers
+        if: github.ref == 'refs/heads/main' && (inputs.publish || github.event_name == 'workflow_run')
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sweet-suite-release.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish verified HISTI Sweet Suite manifest'
+            git push origin HEAD:main
+          fi

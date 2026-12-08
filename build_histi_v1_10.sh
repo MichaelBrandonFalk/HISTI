@@ -2,9 +2,12 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BUILD_DIR="${ROOT_DIR}/build/v1.10"
-APP_DIR="${BUILD_DIR}/HISTI v1.10.app"
-WEB_DIR="${BUILD_DIR}/HISTI V1_10 Web"
+node -e "require('${ROOT_DIR}/scripts/package_metadata.cjs').metadata()"
+RELEASE="$(tr -d '\r\n' < "${ROOT_DIR}/VERSION")"
+TOKEN="${RELEASE//./_}"
+BUILD_DIR="${ROOT_DIR}/build/v${RELEASE}"
+APP_DIR="${BUILD_DIR}/HISTI v${RELEASE}.app"
+WEB_DIR="${BUILD_DIR}/HISTI V${TOKEN} Web"
 SIGN_IDENTITY="${HISTI_SIGN_IDENTITY:--}"
 
 if [[ -e "${BUILD_DIR}" ]]; then
@@ -12,7 +15,7 @@ if [[ -e "${BUILD_DIR}" ]]; then
   exit 1
 fi
 
-for asset in HISTI.V1_10.macOS.zip HISTI.V1_10.web.zip; do
+for asset in "HISTI.V${TOKEN}.macOS.zip" "HISTI.V${TOKEN}.web.zip"; do
   if [[ -e "${ROOT_DIR}/downloads/${asset}" ]]; then
     echo "Package already exists: ${asset}" >&2
     exit 1
@@ -44,6 +47,7 @@ for arch in arm64 x86_64; do
     -o "${BUILD_DIR}/HISTI-${arch}"
 done
 lipo -create "${BUILD_DIR}/HISTI-arm64" "${BUILD_DIR}/HISTI-x86_64" -output "${APP_DIR}/Contents/MacOS/HISTI"
+node "${ROOT_DIR}/scripts/package_metadata.cjs" "${APP_DIR}"
 
 if [[ "${SIGN_IDENTITY}" == "-" ]]; then
   codesign --force --sign - "${APP_DIR}"
@@ -52,13 +56,13 @@ else
 fi
 codesign --verify --deep --strict "${APP_DIR}"
 
-ditto -c -k --sequesterRsrc --keepParent "${APP_DIR}" "${ROOT_DIR}/downloads/HISTI.V1_10.macOS.zip"
+ditto -c -k --sequesterRsrc --keepParent "${APP_DIR}" "${ROOT_DIR}/downloads/HISTI.V${TOKEN}.macOS.zip"
 if [[ -n "${HISTI_NOTARY_PROFILE:-}" ]]; then
-  xcrun notarytool submit "${ROOT_DIR}/downloads/HISTI.V1_10.macOS.zip" --keychain-profile "${HISTI_NOTARY_PROFILE}" --wait
+  xcrun notarytool submit "${ROOT_DIR}/downloads/HISTI.V${TOKEN}.macOS.zip" --keychain-profile "${HISTI_NOTARY_PROFILE}" --wait
   xcrun stapler staple "${APP_DIR}"
-  ditto -c -k --sequesterRsrc --keepParent "${APP_DIR}" "${ROOT_DIR}/downloads/HISTI.V1_10.macOS.zip"
+  ditto -c -k --sequesterRsrc --keepParent "${APP_DIR}" "${ROOT_DIR}/downloads/HISTI.V${TOKEN}.macOS.zip"
 fi
-ditto -c -k --sequesterRsrc --keepParent "${WEB_DIR}" "${ROOT_DIR}/downloads/HISTI.V1_10.web.zip"
+ditto -c -k --sequesterRsrc --keepParent "${WEB_DIR}" "${ROOT_DIR}/downloads/HISTI.V${TOKEN}.web.zip"
 
-echo "Created ${ROOT_DIR}/downloads/HISTI.V1_10.macOS.zip"
-echo "Created ${ROOT_DIR}/downloads/HISTI.V1_10.web.zip"
+echo "Created ${ROOT_DIR}/downloads/HISTI.V${TOKEN}.macOS.zip"
+echo "Created ${ROOT_DIR}/downloads/HISTI.V${TOKEN}.web.zip"

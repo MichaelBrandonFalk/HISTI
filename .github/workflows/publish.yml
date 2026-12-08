@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           TAG="${REQUESTED_TAG:-v$(tr -d '\r\n' < VERSION)}"
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+$ ]]
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
           SHA="$(git rev-list -n 1 "$TAG")"
           RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/desktop.yml/runs?head_sha=$SHA&status=success&per_page=100" --jq "[.workflow_runs[] | select(.head_sha == \"$SHA\" and .conclusion == \"success\")][0].id // empty")"
           test -n "$RUN_ID"
@@ -44,7 +44,9 @@ jobs:
         with:
           node-version: '22'
       - name: Verify tracked Mac and web packages
-        run: node scripts/verify_packages.js
+        run: |
+          node -e 'require("./scripts/package_metadata.cjs").metadata()'
+          node scripts/verify_packages.js
       - uses: actions/download-artifact@v4
         with:
           name: histi-windows
@@ -75,8 +77,8 @@ jobs:
             Windows, Linux Mint, Mac and offline web downloads are included below.
 
             - Windows 10/11 (64-bit): run the Setup.exe installer, then open HISTI from the Start menu. The installer is unsigned.
-            - Linux Mint 21.x/22.x (64-bit): open the .deb in Package Installer, or install it with sudo apt install ./HISTI.V1_10.Linux.amd64.deb. Launch HISTI from the Graphics menu. No AppImage/FUSE setup is needed.
-            - Mac (Apple Silicon/Intel, macOS 12+): unzip and open HISTI v1.10.app. Ad-hoc signed, not Apple-notarized.
+            - Linux Mint 21.x/22.x (64-bit): open the .deb in Package Installer. Launch HISTI from the Graphics menu. No AppImage/FUSE setup is needed.
+            - Mac (Apple Silicon/Intel, macOS 12+): unzip and open the versioned HISTI .app. Ad-hoc signed, not Apple-notarized.
             - Offline web: unzip and open index.html in a browser.
 
             All editions retain both output sizes by default, metadata handling, output toggles and skipped filenames/reasons. Desktop editions hide the app-download controls.
