@@ -89,6 +89,8 @@ jobs:
           git add sweet-suite-release.json
           if ! git diff --cached --quiet; then
             git commit -m 'Publish verified HISTI Sweet Suite manifest'
+            git pull --rebase origin main
+            node -e 'require("./scripts/sweet_suite.cjs").validate(require("./sweet-suite-release.json"))'
             git push origin HEAD:main
           fi
           # Bot commits do not automatically trigger legacy GitHub Pages builds.
