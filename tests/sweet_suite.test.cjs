@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeVersion, validate, sha256 } = require("../scripts/sweet_suite.cjs");
+const { normalizeVersion, windowsVersion, validate, sha256 } = require("../scripts/sweet_suite.cjs");
 const { metadata } = require("../scripts/package_metadata.cjs");
 const { merge } = require("../scripts/publish_suite_manifest.cjs");
 const fs = require("node:fs");
@@ -12,6 +12,8 @@ const manifest = r => ({ schemaVersion: 1, appId: "histi", name: "HISTI", downlo
 test("canonical package version and legacy release aliases agree", () => {
   assert.deepEqual(metadata(), { appId: "histi", version: require("../package.json").version });
   assert.equal(normalizeVersion("v1.10"), "1.10.0");
+  assert.equal(windowsVersion("1.10.0.0"), "1.10.0");
+  assert.throws(() => windowsVersion("1.10.0.1"));
   for (const value of ["0.0.0", "1.010.0", "1", "1.10.0-beta", "wat"]) assert.throws(() => normalizeVersion(value));
 });
 test("desktop manifest validates all three formats and independent versions", () => {

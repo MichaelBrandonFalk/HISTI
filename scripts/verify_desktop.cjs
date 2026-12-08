@@ -13,7 +13,7 @@ if (process.platform === "linux") {
 } else if (process.platform === "win32") {
   const script = `$ErrorActionPreference='Stop'; $v=(Get-Item '${executable.replace(/'/g, "''")}').VersionInfo; $r=Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\e48fd504-f05f-5ca2-8682-a753ee598289'; @{version=$v.ProductVersion; installed=$r.DisplayVersion; name=$r.DisplayName} | ConvertTo-Json -Compress`;
   const info = JSON.parse(execFileSync("powershell.exe", ["-NoProfile", "-Command", script], { encoding: "utf8" }));
-  assert.equal(info.version, expectedMetadata.version);
+  assert.equal(require("./sweet_suite.cjs").windowsVersion(info.version), expectedMetadata.version);
   assert.equal(info.installed, expectedMetadata.version);
   assert.equal(info.name, require("../package.json").build.nsis.uninstallDisplayName);
 }

@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const { execFileSync, spawnSync } = require("node:child_process");
-const { repository, packageId, normalizeVersion, sha256, validate } = require("./sweet_suite.cjs");
+const { repository, packageId, normalizeVersion, windowsVersion, sha256, validate } = require("./sweet_suite.cjs");
 const run = (exe, args) => execFileSync(exe, args, { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 }).trim();
 const shell = (code) => run("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", `$ErrorActionPreference='Stop'; ${code}`]);
 
@@ -66,7 +66,7 @@ async function main() {
     const quoted = exe.replace(/'/g, "''");
     const info = JSON.parse(shell(`$v=(Get-Item '${quoted}').VersionInfo; $r=@(Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | Where-Object { $_.DisplayName -like 'HISTI*' }); if($r.Count -ne 1){throw 'Expected one HISTI uninstall entry'}; @{productVersion=$v.ProductVersion; fileVersion=$v.FileVersion; displayName=$r[0].DisplayName; displayVersion=$r[0].DisplayVersion; uninstallKey=$r[0].PSChildName} | ConvertTo-Json -Compress`));
     assert.equal(normalizeVersion(info.displayVersion), version);
-    assert.equal(normalizeVersion(info.productVersion), version);
+    assert.equal(windowsVersion(info.productVersion), version);
     assert.equal(info.uninstallKey, "e48fd504-f05f-5ca2-8682-a753ee598289");
     const binary = fs.readFileSync(exe);
     assert.equal(binary.readUInt16LE(binary.readUInt32LE(0x3c) + 4), 0x8664);
@@ -85,7 +85,10 @@ async function main() {
     const binary = fs.readFileSync(exe);
     assert.equal(binary.subarray(0, 4).toString("hex"), "7f454c46");
     assert.equal(binary.readUInt16LE(18), 62);
-    Object.assign(evidence, { id: name, installedVersion, architectures: ["x64"], executable: "/opt/HISTI/histi" });
+    const desktop = fs.readFileSync(path.join(extracted, "usr/share/applications/histi.desktop"), "utf8");
+    const displayName = desktop.match(/^Name=(.+)$/m)?.[1];
+    assert.ok(displayName && displayName.startsWith("HISTI"));
+    Object.assign(evidence, { id: name, displayName, installedVersion, architectures: ["x64"], executable: "/opt/HISTI/histi" });
     evidence.sidecar = path.join(path.dirname(exe), "app-version.json");
     arch = "x64";
   }

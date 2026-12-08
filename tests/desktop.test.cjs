@@ -22,7 +22,7 @@ test("aligns release versions, links and desktop resources", () => {
   const version = fs.readFileSync(path.join(root, "VERSION"), "utf8").trim();
   const metadata = require("../release_source.json");
   const config = require("../package.json");
-  assert.equal(config.version, `${version}.0`);
+  assert.equal(config.version, require("../scripts/sweet_suite.cjs").normalizeVersion(version));
   assert.equal(metadata.version, `V${version}`);
   assert.equal(metadata.source_tag, `v${version}`);
   assert.equal(metadata.windows_package, config.build.win.artifactName);

@@ -15,7 +15,8 @@ There is no updater or dependency on Sweet Suite.
 The unchanged V1.10 Mac bundle reports the accurate legacy version `1.10`, which
 normalizes to `1.10.0` in the manifest. Do not rebuild or replace this published ZIP
 just to add a patch component. Existing Windows/Linux packages already use
-`1.10.0`. Future Mac packages use all three components.
+`1.10.0` (Windows executable ProductVersion uses Win32's four-part `1.10.0.0`).
+Future Mac packages use all three components.
 
 ## Installed Identities
 

@@ -64,6 +64,7 @@
       "artifactName": "HISTI.V1_10.Windows.Setup.exe"
     },
     "nsis": {
+      "guid": "e48fd504-f05f-5ca2-8682-a753ee598289",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,

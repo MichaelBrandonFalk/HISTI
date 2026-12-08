@@ -14,6 +14,11 @@ function normalizeVersion(value) {
   return normalized;
 }
 
+function windowsVersion(value) {
+  // Win32 fixed-file ProductVersion has four words; a zero revision is not an app release bump.
+  return normalizeVersion(value.replace(/^(\d+\.\d+\.\d+)\.0$/, "$1"));
+}
+
 function validate(manifest) {
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.appId, appId);
@@ -49,4 +54,4 @@ function sha256(file) {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 }
 
-module.exports = { appId, packageId, repository, normalizeVersion, validate, sha256 };
+module.exports = { appId, packageId, repository, normalizeVersion, windowsVersion, validate, sha256 };
