@@ -31,5 +31,6 @@ if (require.main === module) {
   for (const key of ["CFBundleShortVersionString", "CFBundleVersion"]) {
     execFileSync("/usr/libexec/PlistBuddy", ["-c", `Set :${key} ${data.version}`, plist]);
   }
-  fs.writeFileSync(path.join(app, "Contents", "MacOS", "app-version.json"), JSON.stringify(data, null, 2) + "\n");
+  // MacOS is a code-only directory: a JSON resource there breaks strict code signing.
+  fs.writeFileSync(path.join(app, "Contents", "Resources", "app-version.json"), JSON.stringify(data, null, 2) + "\n");
 }

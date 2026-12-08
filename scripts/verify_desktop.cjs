@@ -6,7 +6,8 @@ const root = path.resolve(__dirname, "..");
 const executable = process.argv[2];
 assert.ok(executable, "Pass the installed or unpacked application executable");
 const expectedMetadata = require("./package_metadata.cjs").metadata();
-assert.deepEqual(JSON.parse(fs.readFileSync(path.join(path.dirname(executable), "app-version.json"))), expectedMetadata);
+const marker = process.platform === "darwin" ? path.resolve(executable, "../../Resources/app-version.json") : path.join(path.dirname(executable), "app-version.json");
+assert.deepEqual(JSON.parse(fs.readFileSync(marker)), expectedMetadata);
 const { execFileSync } = require("node:child_process");
 if (process.platform === "linux") {
   assert.equal(execFileSync("dpkg-query", ["-W", "-f=${Version}", "histi"], { encoding: "utf8" }).trim().replace(/-\d+$/, ""), expectedMetadata.version);

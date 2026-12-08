@@ -44,11 +44,13 @@ from its Info.plist. It has no `app-version.json`. The current Windows download 
 an x64 NSIS installer, not a portable ZIP; Linux is an amd64 DEB, not an AppImage.
 Use Windows registry/executable metadata and Linux dpkg metadata respectively.
 
-Future builds ship `{ "appId": "histi", "version": "<canonical version>" }` beside
-the executable: `HISTI v<version>.app/Contents/MacOS/app-version.json` on Mac,
+Future builds ship `{ "appId": "histi", "version": "<canonical version>" }` at
+`HISTI v<version>.app/Contents/Resources/app-version.json` on Mac,
 `<install directory>/app-version.json` beside `HISTI.exe` on Windows, and
 `/opt/HISTI/app-version.json` beside `histi` on Linux. The Electron `afterPack` hook
 writes it before packaging/signing; the Mac build writes it before signing.
+Mac resources cannot be placed beside the executable in `Contents/MacOS` without
+breaking strict code signing, so its marker uses `Contents/Resources` instead.
 This does not retroactively add files to published packages.
 
 ## Publication

@@ -55,7 +55,7 @@ async function main() {
     assert.deepEqual(arches, ["arm64", "x86_64"]);
     run("codesign", ["--verify", "--deep", "--strict", app]);
     Object.assign(evidence, { bundle: apps[0], id: plist.CFBundleIdentifier, name: plist.CFBundleName, displayName: plist.CFBundleDisplayName, installedVersion: plist.CFBundleShortVersionString, architectures: arches });
-    evidence.sidecar = path.join(path.dirname(exe), "app-version.json");
+    evidence.sidecar = path.join(app, "Contents/Resources/app-version.json");
     arch = "universal";
   } else if (os === "windows") {
     const installed = path.join(dir, "installed");

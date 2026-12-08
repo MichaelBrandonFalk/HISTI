@@ -43,3 +43,18 @@ test("Electron hook writes canonical portable metadata beside the executable", a
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "app-version.json"))), metadata());
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+test("Mac version stamping preserves identity and puts JSON in the signed resources directory", { skip: process.platform !== "darwin" }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "histi-mac-metadata-"));
+  try {
+    fs.mkdirSync(path.join(dir, "Contents/Resources"), { recursive: true });
+    const plist = path.join(dir, "Contents/Info.plist");
+    fs.copyFileSync(path.join(__dirname, "../macos/Info.plist"), plist);
+    const { execFileSync } = require("node:child_process");
+    execFileSync(process.execPath, [path.join(__dirname, "../scripts/package_metadata.cjs"), dir]);
+    const info = JSON.parse(execFileSync("plutil", ["-convert", "json", "-o", "-", plist], { encoding: "utf8" }));
+    assert.equal(info.CFBundleShortVersionString, metadata().version);
+    assert.equal(info.CFBundleVersion, metadata().version);
+    assert.equal(info.CFBundleIdentifier, "com.michaelbrandonfalk.histi");
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "Contents/Resources/app-version.json"))), metadata());
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
